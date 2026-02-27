@@ -316,6 +316,49 @@ backend/
 | POST | /api/discussions/:id/answers | 回答问题 |
 | PUT | /api/answers/:id/adopt | 采纳答案 |
 
+#### 图文发布接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | /api/posts | 获取图文列表 |
+| GET | /api/posts/:id | 获取图文详情 |
+| POST | /api/posts | 创建图文 |
+| PUT | /api/posts/:id | 更新图文 |
+| DELETE | /api/posts/:id | 删除图文 |
+| POST | /api/posts/:id/like | 点赞图文 |
+| DELETE | /api/posts/:id/like | 取消点赞 |
+| POST | /api/posts/:id/favorite | 收藏图文 |
+| DELETE | /api/posts/:id/favorite | 取消收藏 |
+
+#### 评论接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | /api/posts/:postId/comments | 获取评论列表 |
+| POST | /api/posts/:postId/comments | 发表评论 |
+| DELETE | /api/comments/:id | 删除评论 |
+| POST | /api/comments/:id/like | 点赞评论 |
+| DELETE | /api/comments/:id/like | 取消点赞 |
+
+#### 用户关注接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| POST | /api/users/:id/follow | 关注用户 |
+| DELETE | /api/users/:id/follow | 取消关注 |
+| GET | /api/users/:id/followers | 获取粉丝列表 |
+| GET | /api/users/:id/following | 获取关注列表 |
+| GET | /api/users/:id/posts | 获取用户图文 |
+
+#### 消息通知接口
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | /api/notifications | 获取通知列表 |
+| PUT | /api/notifications/:id/read | 标记已读 |
+| PUT | /api/notifications/read-all | 全部标记已读 |
+| GET | /api/notifications/unread-count | 获取未读数量 |
+
 ## Data Models
 
 ### ER图
@@ -326,6 +369,12 @@ erDiagram
     users ||--o{ exam_records : has
     users ||--o{ discussions : creates
     users ||--o{ answers : writes
+    users ||--o{ posts : publishes
+    users ||--o{ comments : writes
+    users ||--o{ likes : gives
+    users ||--o{ favorites : has
+    users ||--o{ follows : follows
+    users ||--o{ notifications : receives
     users }o--|| roles : has
 
     courses ||--o{ chapters : contains
@@ -343,6 +392,14 @@ erDiagram
     discussions ||--o{ answers : has
     discussions }o--|| courses : relates
 
+    posts ||--o{ comments : has
+    posts ||--o{ likes : receives
+    posts ||--o{ favorites : receives
+    posts }o--|| users : authored
+
+    comments ||--o{ likes : receives
+    comments }o--o{ comments : replies
+
     users {
         bigint id PK
         string username UK
@@ -351,8 +408,12 @@ erDiagram
         string password_hash
         string nickname
         string avatar
+        string bio
         bigint role_id FK
         tinyint status
+        int follower_count
+        int following_count
+        int post_count
         datetime created_at
         datetime updated_at
     }
@@ -471,6 +532,66 @@ erDiagram
         datetime created_at
     }
 
+    posts {
+        bigint id PK
+        bigint user_id FK
+        string title
+        text content
+        string cover_image
+        string summary
+        tinyint status
+        int view_count
+        int like_count
+        int comment_count
+        int favorite_count
+        datetime created_at
+        datetime updated_at
+    }
+
+    comments {
+        bigint id PK
+        bigint post_id FK
+        bigint user_id FK
+        bigint parent_id FK
+        text content
+        int like_count
+        datetime created_at
+    }
+
+    likes {
+        bigint id PK
+        bigint user_id FK
+        bigint likeable_id FK
+        string likeable_type
+        datetime created_at
+    }
+
+    favorites {
+        bigint id PK
+        bigint user_id FK
+        bigint post_id FK
+        datetime created_at
+    }
+
+    follows {
+        bigint id PK
+        bigint follower_id FK
+        bigint following_id FK
+        datetime created_at
+    }
+
+    notifications {
+        bigint id PK
+        bigint user_id FK
+        string type
+        string title
+        text content
+        bigint related_id
+        string related_type
+        tinyint is_read
+        datetime created_at
+    }
+
     knowledge_points {
         bigint id PK
         string name
@@ -531,6 +652,78 @@ erDiagram
 | status | INTEGER | DEFAULT 1 | 状态：0禁用，1启用 |
 | created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
 
+#### posts 图文表
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| user_id | INTEGER | FK, NOT NULL | 作者ID |
+| title | VARCHAR(200) | NOT NULL | 图文标题 |
+| content | TEXT | NOT NULL | 图文内容（富文本HTML） |
+| cover_image | VARCHAR(255) | | 封面图片 |
+| summary | VARCHAR(500) | | 摘要 |
+| status | INTEGER | DEFAULT 0 | 状态：0草稿，1已发布，2已删除 |
+| view_count | INTEGER | DEFAULT 0 | 浏览量 |
+| like_count | INTEGER | DEFAULT 0 | 点赞数 |
+| comment_count | INTEGER | DEFAULT 0 | 评论数 |
+| favorite_count | INTEGER | DEFAULT 0 | 收藏数 |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+| updated_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 更新时间 |
+
+#### comments 评论表
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| post_id | INTEGER | FK, NOT NULL | 图文ID |
+| user_id | INTEGER | FK, NOT NULL | 评论者ID |
+| parent_id | INTEGER | FK | 父评论ID（用于回复） |
+| content | TEXT | NOT NULL | 评论内容 |
+| like_count | INTEGER | DEFAULT 0 | 点赞数 |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+
+#### likes 点赞表
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| user_id | INTEGER | FK, NOT NULL | 用户ID |
+| likeable_id | INTEGER | NOT NULL | 关联对象ID |
+| likeable_type | VARCHAR(50) | NOT NULL | 关联对象类型：post, comment |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+
+#### favorites 收藏表
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| user_id | INTEGER | FK, NOT NULL | 用户ID |
+| post_id | INTEGER | FK, NOT NULL | 图文ID |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+
+#### follows 关注表
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| follower_id | INTEGER | FK, NOT NULL | 关注者ID |
+| following_id | INTEGER | FK, NOT NULL | 被关注者ID |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+
+#### notifications 通知表
+
+| 字段 | 类型 | 约束 | 说明 |
+|------|------|------|------|
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| user_id | INTEGER | FK, NOT NULL | 接收者ID |
+| type | VARCHAR(50) | NOT NULL | 通知类型：comment, like, follow |
+| title | VARCHAR(200) | NOT NULL | 通知标题 |
+| content | TEXT | | 通知内容 |
+| related_id | INTEGER | | 关联对象ID |
+| related_type | VARCHAR(50) | | 关联对象类型 |
+| is_read | INTEGER | DEFAULT 0 | 是否已读：0未读，1已读 |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+
 ## Correctness Properties
 
 ### 数据一致性
@@ -541,6 +734,9 @@ erDiagram
 4. 内容必须关联有效的章节
 5. 考试记录的分数必须在0到试卷总分之间
 6. 学习进度必须在0到100之间
+7. 评论必须关联有效的图文
+8. 点赞的关联对象必须存在
+9. 关注关系不能是用户自己关注自己
 
 ### 业务约束
 
@@ -550,6 +746,9 @@ erDiagram
 4. 用户考试次数不能超过试卷设置的最大次数
 5. 已开始的考试不能重复开始
 6. 被试卷使用的题目不能删除
+7. 同一用户对同一图文/评论只能点赞一次
+8. 同一用户对同一图文只能收藏一次
+9. 同一用户之间只能存在一条关注关系
 
 ### 状态转换
 

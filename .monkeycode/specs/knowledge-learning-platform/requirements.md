@@ -15,6 +15,11 @@
 - **题库 (Question Bank)**: 所有题目的存储库
 - **学习记录 (Learning Record)**: 用户的学习进度和成绩记录
 - **交流区 (Discussion)**: 用户之间交流讨论的区域
+- **图文发布 (Post)**: 用户发布的图文内容，类似博客或动态
+- **评论 (Comment)**: 用户对图文内容的评论
+- **点赞 (Like)**: 用户对图文或评论的点赞行为
+- **关注 (Follow)**: 用户之间的关注关系
+- **消息通知 (Notification)**: 系统向用户推送的消息
 
 ## Requirements
 
@@ -142,7 +147,7 @@
 4. WHEN 提交试卷后, 系统 SHALL 计算得分（客观题自动评分）并记录考试记录
 5. WHEN 学员查看成绩时, 系统 SHALL 显示得分、排名、错题解析
 
-### REQ-012: 交流互动功能
+### REQ-012: 交流互动功能 - 问答区
 
 **User Story:** AS 平台用户, I want 与其他用户交流讨论, so that 解决学习疑问并分享经验
 
@@ -153,7 +158,69 @@
 3. WHEN 用户点赞或采纳答案时, 系统 SHALL 更新答案的点赞数/状态
 4. WHILE 浏览问答区时, 系统 SHALL 支持按最新、最热、未解决筛选问题
 
-### REQ-013: 数据统计与报表
+### REQ-013: 图文发布功能
+
+**User Story:** AS 平台用户, I want 发布图文内容, so that 分享学习心得、笔记和知识
+
+#### Acceptance Criteria
+
+1. WHEN 用户创建图文时, 系统 SHALL 支持富文本编辑器，可插入图片、代码块、公式
+2. WHILE 编辑图文时, 系统 SHALL 支持草稿保存、预览功能
+3. WHEN 用户发布图文时, 系统 SHALL 设置发布状态并生成唯一链接
+4. WHEN 用户上传图片时, 系统 SHALL 支持拖拽上传、粘贴上传，单张图片不超过10MB
+5. IF 图文内容违规, 系统 SHALL 支持管理员删除并通知作者
+6. WHEN 用户删除图文时, 系统 SHALL 软删除并保留关联数据
+
+### REQ-014: 图文浏览与互动
+
+**User Story:** AS 平台用户, I want 浏览和互动图文内容, so that 获取知识并与其他用户交流
+
+#### Acceptance Criteria
+
+1. WHEN 用户浏览图文列表时, 系统 SHALL 显示封面图、标题、摘要、作者、发布时间、浏览量
+2. WHILE 浏览图文详情时, 系统 SHALL 显示完整内容、作者信息、相关推荐
+3. WHEN 用户点赞图文时, 系统 SHALL 更新点赞数并记录用户点赞状态
+4. WHEN 用户评论图文时, 系统 SHALL 支持多级评论（回复评论）
+5. WHEN 用户收藏图文时, 系统 SHALL 添加到用户收藏列表
+6. WHILE 浏览时, 系统 SHALL 支持按最新、最热、推荐排序
+
+### REQ-015: 用户关注功能
+
+**User Story:** AS 平台用户, I want 关注其他用户, so that 获取关注用户的最新动态
+
+#### Acceptance Criteria
+
+1. WHEN 用户关注其他用户时, 系统 SHALL 建立关注关系
+2. WHEN 用户取消关注时, 系统 SHALL 删除关注关系
+3. WHILE 查看用户主页时, 系统 SHALL 显示粉丝数、关注数、发布的图文
+4. WHEN 用户查看关注列表时, 系统 SHALL 显示已关注用户的列表
+5. WHEN 关注用户发布新图文时, 系统 SHALL 在粉丝首页显示动态
+
+### REQ-016: 消息通知功能
+
+**User Story:** AS 平台用户, I want 接收消息通知, so that 及时了解互动动态
+
+#### Acceptance Criteria
+
+1. WHEN 用户收到评论时, 系统 SHALL 发送通知消息
+2. WHEN 用户收到点赞时, 系统 SHALL 发送通知消息
+3. WHEN 用户被关注时, 系统 SHALL 发送通知消息
+4. WHILE 用户查看通知列表时, 系统 SHALL 显示未读/已读状态、通知类型、时间
+5. WHEN 用户标记已读时, 系统 SHALL 更新通知状态
+6. WHEN 用户有新通知时, 系统 SHALL 在导航栏显示未读数量徽标
+
+### REQ-017: 个人主页功能
+
+**User Story:** AS 平台用户, I want 拥有个人主页, so that 展示个人信息和发布的内容
+
+#### Acceptance Criteria
+
+1. WHEN 用户访问个人主页时, 系统 SHALL 显示头像、昵称、简介、关注/粉丝数
+2. WHILE 浏览个人主页时, 系统 SHALL 显示用户发布的图文、问答、学习记录
+3. WHEN 用户编辑个人资料时, 系统 SHALL 支持修改昵称、简介、头像
+4. WHEN 用户查看收藏时, 系统 SHALL 显示已收藏的图文列表
+
+### REQ-018: 数据统计与报表
 
 **User Story:** AS 管理员或讲师, I want 查看平台数据统计, so that 了解平台运营情况和用户学习情况
 
@@ -164,7 +231,7 @@
 3. WHEN 查看用户学习报告时, 系统 SHALL 显示学习时长分布、正确率趋势、知识点掌握雷达图
 4. WHEN 导出报表时, 系统 SHALL 支持导出Excel格式的统计数据
 
-### REQ-014: 系统配置
+### REQ-019: 系统配置
 
 **User Story:** AS 系统管理员, I want 配置系统参数, so that 灵活调整平台设置
 
