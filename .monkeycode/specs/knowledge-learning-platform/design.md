@@ -5,7 +5,7 @@ Updated: 2026-02-27
 
 ## Description
 
-知识学习交流平台是一个全栈Web应用，提供内容管理、在线学习、练习测试、模拟考试和用户管理功能。系统采用前后端分离架构，前端使用Vue 3 + Element Plus，后端使用Node.js + Express + MySQL。
+知识学习交流平台是一个全栈Web应用，提供内容管理、在线学习、练习测试、模拟考试和用户管理功能。系统采用前后端分离架构，前端使用Vue 3 + Element Plus，后端使用Python FastAPI + SQLite。
 
 ## Architecture
 
@@ -21,8 +21,8 @@ graph TD
     end
 
     subgraph "API Gateway"
-        E[Express Server]
-        F[Authentication Middleware]
+        E[FastAPI Server]
+        F[JWT Authentication]
         G[Rate Limiter]
     end
 
@@ -36,8 +36,7 @@ graph TD
     end
 
     subgraph "Data Layer"
-        N[(MySQL Database)]
-        O[Redis Cache]
+        N[(SQLite Database)]
         P[File Storage]
     end
 
@@ -60,8 +59,6 @@ graph TD
     K --> N
     L --> N
     M --> N
-    H --> O
-    I --> O
 ```
 
 ### 技术栈
@@ -73,10 +70,11 @@ graph TD
 | 状态管理 | Pinia | Vue 3推荐的状态管理 |
 | 路由 | Vue Router 4 | 单页应用路由 |
 | HTTP客户端 | Axios | HTTP请求库 |
-| 后端框架 | Express.js | Node.js Web框架 |
-| 数据库 | MySQL 8.0 | 关系型数据库 |
-| 缓存 | Redis | 会话缓存、数据缓存 |
-| 文件存储 | 本地存储 / 云存储 | 课程内容文件 |
+| 后端框架 | FastAPI | Python高性能Web框架 |
+| ORM | SQLAlchemy | Python ORM框架 |
+| 数据库 | SQLite 3 | 轻量级嵌入式数据库 |
+| 数据验证 | Pydantic | 数据模型验证 |
+| 文件存储 | 本地存储 | 课程内容文件 |
 | 认证 | JWT | 无状态认证 |
 
 ## Components and Interfaces
@@ -151,64 +149,71 @@ src/
 ### 后端组件结构
 
 ```
-server/
-├── src/
-│   ├── controllers/          # 控制器
-│   │   ├── auth.controller.ts
-│   │   ├── user.controller.ts
-│   │   ├── course.controller.ts
-│   │   ├── chapter.controller.ts
-│   │   ├── content.controller.ts
-│   │   ├── question.controller.ts
-│   │   ├── exercise.controller.ts
-│   │   ├── exam.controller.ts
-│   │   └── discussion.controller.ts
-│   ├── services/             # 业务逻辑层
-│   │   ├── auth.service.ts
-│   │   ├── user.service.ts
-│   │   ├── course.service.ts
-│   │   ├── content.service.ts
-│   │   ├── question.service.ts
-│   │   ├── exercise.service.ts
-│   │   ├── exam.service.ts
-│   │   └── discussion.service.ts
-│   ├── models/               # 数据模型
-│   │   ├── user.model.ts
-│   │   ├── role.model.ts
-│   │   ├── course.model.ts
-│   │   ├── chapter.model.ts
-│   │   ├── content.model.ts
-│   │   ├── question.model.ts
-│   │   ├── exam-paper.model.ts
-│   │   ├── exam-record.model.ts
-│   │   └── discussion.model.ts
-│   ├── middlewares/          # 中间件
-│   │   ├── auth.middleware.ts
-│   │   ├── role.middleware.ts
-│   │   ├── validator.middleware.ts
-│   │   └── upload.middleware.ts
-│   ├── routes/               # 路由定义
-│   │   ├── auth.routes.ts
-│   │   ├── user.routes.ts
-│   │   ├── course.routes.ts
-│   │   ├── exercise.routes.ts
-│   │   ├── exam.routes.ts
-│   │   └── discussion.routes.ts
-│   ├── validators/           # 请求验证
-│   │   ├── auth.validator.ts
-│   │   ├── course.validator.ts
-│   │   └── exam.validator.ts
-│   ├── utils/                # 工具函数
-│   │   ├── jwt.ts
-│   │   ├── password.ts
-│   │   └── file.ts
-│   ├── config/               # 配置文件
-│   │   ├── database.ts
-│   │   ├── redis.ts
-│   │   └── app.ts
-│   └── app.ts                # 应用入口
-├── uploads/                  # 上传文件目录
-└── tests/                    # 测试文件
+backend/
+├── app/
+│   ├── __init__.py
+│   ├── main.py                 # FastAPI应用入口
+│   ├── config.py               # 配置文件
+│   ├── database.py             # 数据库连接
+│   ├── models/                 # SQLAlchemy数据模型
+│   │   ├── __init__.py
+│   │   ├── user.py
+│   │   ├── role.py
+│   │   ├── course.py
+│   │   ├── chapter.py
+│   │   ├── content.py
+│   │   ├── question.py
+│   │   ├── exam_paper.py
+│   │   ├── exam_record.py
+│   │   └── discussion.py
+│   ├── schemas/                # Pydantic数据模式
+│   │   ├── __init__.py
+│   │   ├── user.py
+│   │   ├── course.py
+│   │   ├── exercise.py
+│   │   └── exam.py
+│   ├── routers/                # API路由
+│   │   ├── __init__.py
+│   │   ├── auth.py
+│   │   ├── users.py
+│   │   ├── courses.py
+│   │   ├── chapters.py
+│   │   ├── contents.py
+│   │   ├── questions.py
+│   │   ├── exercises.py
+│   │   ├── exams.py
+│   │   └── discussions.py
+│   ├── services/               # 业务逻辑层
+│   │   ├── __init__.py
+│   │   ├── auth_service.py
+│   │   ├── user_service.py
+│   │   ├── course_service.py
+│   │   ├── content_service.py
+│   │   ├── question_service.py
+│   │   ├── exercise_service.py
+│   │   ├── exam_service.py
+│   │   └── discussion_service.py
+│   ├── utils/                  # 工具函数
+│   │   ├── __init__.py
+│   │   ├── jwt_handler.py
+│   │   ├── password_handler.py
+│   │   └── file_handler.py
+│   └── middlewares/            # 中间件
+│       ├── __init__.py
+│       ├── auth_middleware.py
+│       └── rate_limit_middleware.py
+├── uploads/                    # 上传文件目录
+├── data/                       # SQLite数据库目录
+│   └── app.db
+├── tests/                      # 测试文件
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── test_auth.py
+│   ├── test_courses.py
+│   └── test_exams.py
+├── requirements.txt            # Python依赖
+└── alembic/                    # 数据库迁移
+    └── versions/
 ```
 
 ### API接口设计
@@ -480,51 +485,51 @@ erDiagram
 
 | 字段 | 类型 | 约束 | 说明 |
 |------|------|------|------|
-| id | BIGINT | PK, AUTO_INCREMENT | 主键 |
-| username | VARCHAR(50) | UK, NOT NULL | 用户名 |
-| email | VARCHAR(100) | UK | 邮箱 |
-| phone | VARCHAR(20) | UK | 手机号 |
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| username | VARCHAR(50) | UNIQUE, NOT NULL | 用户名 |
+| email | VARCHAR(100) | UNIQUE | 邮箱 |
+| phone | VARCHAR(20) | UNIQUE | 手机号 |
 | password_hash | VARCHAR(255) | NOT NULL | 密码哈希 |
 | nickname | VARCHAR(50) | | 昵称 |
 | avatar | VARCHAR(255) | | 头像URL |
-| role_id | BIGINT | FK, DEFAULT 3 | 角色ID |
-| status | TINYINT | DEFAULT 1 | 状态：0禁用，1启用 |
-| login_fail_count | INT | DEFAULT 0 | 登录失败次数 |
+| role_id | INTEGER | FK, DEFAULT 3 | 角色ID |
+| status | INTEGER | DEFAULT 1 | 状态：0禁用，1启用 |
+| login_fail_count | INTEGER | DEFAULT 0 | 登录失败次数 |
 | lock_until | DATETIME | | 账户锁定截止时间 |
-| created_at | DATETIME | DEFAULT NOW() | 创建时间 |
-| updated_at | DATETIME | ON UPDATE NOW() | 更新时间 |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+| updated_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 更新时间 |
 
 #### courses 课程表
 
 | 字段 | 类型 | 约束 | 说明 |
 |------|------|------|------|
-| id | BIGINT | PK, AUTO_INCREMENT | 主键 |
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
 | title | VARCHAR(200) | NOT NULL | 课程标题 |
 | description | TEXT | | 课程描述 |
 | cover_image | VARCHAR(255) | | 封面图片 |
-| teacher_id | BIGINT | FK | 讲师ID |
-| category_id | BIGINT | FK | 分类ID |
-| status | TINYINT | DEFAULT 0 | 状态：0草稿，1已发布，2已下架 |
-| student_count | INT | DEFAULT 0 | 学员数量 |
-| created_at | DATETIME | DEFAULT NOW() | 创建时间 |
-| updated_at | DATETIME | ON UPDATE NOW() | 更新时间 |
+| teacher_id | INTEGER | FK | 讲师ID |
+| category_id | INTEGER | FK | 分类ID |
+| status | INTEGER | DEFAULT 0 | 状态：0草稿，1已发布，2已下架 |
+| student_count | INTEGER | DEFAULT 0 | 学员数量 |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
+| updated_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 更新时间 |
 
 #### questions 题目表
 
 | 字段 | 类型 | 约束 | 说明 |
 |------|------|------|------|
-| id | BIGINT | PK, AUTO_INCREMENT | 主键 |
-| chapter_id | BIGINT | FK | 关联章节ID |
-| type | TINYINT | NOT NULL | 类型：1单选，2多选，3判断，4填空，5简答 |
+| id | INTEGER | PK, AUTOINCREMENT | 主键 |
+| chapter_id | INTEGER | FK | 关联章节ID |
+| type | INTEGER | NOT NULL | 类型：1单选，2多选，3判断，4填空，5简答 |
 | content | TEXT | NOT NULL | 题目内容 |
-| options | JSON | | 选项（JSON格式） |
+| options | TEXT | | 选项（JSON格式） |
 | answer | TEXT | NOT NULL | 正确答案 |
 | analysis | TEXT | | 答案解析 |
-| score | INT | DEFAULT 1 | 分值 |
-| difficulty | TINYINT | DEFAULT 1 | 难度：1简单，2中等，3困难 |
+| score | INTEGER | DEFAULT 1 | 分值 |
+| difficulty | INTEGER | DEFAULT 1 | 难度：1简单，2中等，3困难 |
 | knowledge_tags | VARCHAR(255) | | 知识点标签（逗号分隔） |
-| status | TINYINT | DEFAULT 1 | 状态：0禁用，1启用 |
-| created_at | DATETIME | DEFAULT NOW() | 创建时间 |
+| status | INTEGER | DEFAULT 1 | 状态：0禁用，1启用 |
+| created_at | DATETIME | DEFAULT CURRENT_TIMESTAMP | 创建时间 |
 
 ## Correctness Properties
 
@@ -617,14 +622,14 @@ stateDiagram-v2
 
 - 覆盖所有Service层的业务逻辑
 - 测试用例覆盖正常流程和边界情况
-- 使用Jest作为测试框架
+- 使用pytest作为测试框架
 - 目标覆盖率：80%以上
 
 ### 集成测试
 
 - 测试API接口的正确性
 - 测试数据库操作的正确性
-- 使用Supertest进行API测试
+- 使用pytest + httpx进行API测试
 - 每个接口至少包含：成功用例、失败用例、权限用例
 
 ### E2E测试
@@ -635,7 +640,7 @@ stateDiagram-v2
 
 ### 性能测试
 
-- 使用Artillery进行压力测试
+- 使用locust进行压力测试
 - 测试场景：1000并发用户访问课程列表
 - 目标：响应时间<1s，错误率<1%
 
@@ -643,5 +648,6 @@ stateDiagram-v2
 
 [^1]: Vue 3 Documentation - https://vuejs.org/
 [^2]: Element Plus Documentation - https://element-plus.org/
-[^3]: Express.js Documentation - https://expressjs.com/
-[^4]: MySQL 8.0 Reference Manual - https://dev.mysql.com/doc/refman/8.0/en/
+[^3]: FastAPI Documentation - https://fastapi.tiangolo.com/
+[^4]: SQLAlchemy Documentation - https://docs.sqlalchemy.org/
+[^5]: Pydantic Documentation - https://docs.pydantic.dev/
