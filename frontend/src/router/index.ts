@@ -36,6 +36,38 @@ const router = createRouter({
           meta: { requiresAuth: true }
         },
         {
+          path: 'courses',
+          name: 'CourseList',
+          component: () => import('@/views/courses/CourseList.vue')
+        },
+        {
+          path: 'courses/:id',
+          name: 'CourseDetail',
+          component: () => import('@/views/courses/CourseDetail.vue')
+        },
+        {
+          path: 'practice',
+          name: 'Practice',
+          component: () => import('@/views/exam/Practice.vue'),
+          meta: { requiresAuth: true }
+        },
+        {
+          path: 'exams',
+          name: 'ExamList',
+          component: () => import('@/views/exam/ExamList.vue')
+        },
+        {
+          path: 'exams/:id',
+          name: 'ExamDetail',
+          component: () => import('@/views/exam/ExamDetail.vue')
+        },
+        {
+          path: 'exams/:id/take',
+          name: 'ExamTake',
+          component: () => import('@/views/exam/ExamTake.vue'),
+          meta: { requiresAuth: true }
+        },
+        {
           path: 'user/:id',
           name: 'UserProfile',
           component: () => import('@/views/user/UserProfile.vue')

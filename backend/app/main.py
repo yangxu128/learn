@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import engine, Base
-from app.routers import auth, users, posts, social
+from app.routers import auth, users, posts, social, courses, exams
 from app.models import Role
 
 Base.metadata.create_all(bind=engine)
@@ -25,6 +25,10 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(posts.router)
 app.include_router(social.router)
+app.include_router(courses.router)
+app.include_router(exams.router)
+app.include_router(exams.router_exams)
+app.include_router(exams.router_practice)
 
 
 @app.on_event("startup")

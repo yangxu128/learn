@@ -1,7 +1,160 @@
 from datetime import datetime
-from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey
+from sqlalchemy import Column, Integer, String, Text, DateTime, Boolean, ForeignKey, Float
 from sqlalchemy.orm import relationship
 from app.database import Base
+
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    name = Column(String(100), nullable=False)
+    description = Column(Text)
+    parent_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    children = relationship("Category", backref="parent", remote_side=[id])
+
+
+class Course(Base):
+    __tablename__ = "courses"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    title = Column(String(200), nullable=False)
+    description = Column(Text)
+    cover_image = Column(String(255))
+    teacher_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    category_id = Column(Integer, ForeignKey("categories.id"), nullable=True)
+    status = Column(Integer, default=0)
+    student_count = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    teacher = relationship("User", foreign_keys=[teacher_id])
+    category = relationship("Category")
+    chapters = relationship("Chapter", back_populates="course", cascade="all, delete-orphan")
+    learning_records = relationship("LearningRecord", back_populates="course", cascade="all, delete-orphan")
+
+
+class Chapter(Base):
+    __tablename__ = "chapters"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    course_id = Column(Integer, ForeignKey("courses.id"), nullable=False, index=True)
+    title = Column(String(200), nullable=False)
+    description = Column(Text)
+    sort_order = Column(Integer, default=0)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    course = relationship("Course", back_populates="chapters")
+    contents = relationship("Content", back_populates="chapter", cascade="all, delete-orphan")
+    questions = relationship("Question", back_populates="chapter", cascade="all, delete-orphan")
+
+
+class Content(Base):
+    __tablename__ = "contents"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    chapter_id = Column(Integer, ForeignKey("chapters.id"), nullable=False, index=True)
+    title = Column(String(200), nullable=False)
+    content_type = Column(Integer, default=1)
+    content = Column(Text)
+    file_url = Column(String(255))
+    video_url = Column(String(255))
+    duration = Column(Integer, default=0)
+    sort_order = Column(Integer, default=0)
+    status = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    chapter = relationship("Chapter", back_populates="contents")
+
+
+class Question(Base):
+    __tablename__ = "questions"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    chapter_id = Column(Integer, ForeignKey("chapters.id"), nullable=True, index=True)
+    question_type = Column(Integer, nullable=False)
+    content = Column(Text, nullable=False)
+    options = Column(Text)
+    answer = Column(Text, nullable=False)
+    analysis = Column(Text)
+    score = Column(Integer, default=1)
+    difficulty = Column(Integer, default=1)
+    knowledge_tags = Column(String(255))
+    status = Column(Integer, default=1)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    chapter = relationship("Chapter", back_populates="questions")
+
+
+class ExamPaper(Base):
+    __tablename__ = "exam_papers"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    title = Column(String(200), nullable=False)
+    description = Column(Text)
+    duration = Column(Integer, default=60)
+    total_score = Column(Integer, default=100)
+    pass_score = Column(Integer, default=60)
+    max_attempts = Column(Integer, default=1)
+    question_config = Column(Text)
+    status = Column(Integer, default=0)
+    start_time = Column(DateTime, nullable=True)
+    end_time = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    exam_records = relationship("ExamRecord", back_populates="exam_paper", cascade="all, delete-orphan")
+
+
+class ExamRecord(Base):
+    __tablename__ = "exam_records"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    exam_paper_id = Column(Integer, ForeignKey("exam_papers.id"), nullable=False, index=True)
+    answers = Column(Text)
+    score = Column(Integer, default=0)
+    status = Column(Integer, default=0)
+    started_at = Column(DateTime, default=datetime.utcnow)
+    submitted_at = Column(DateTime, nullable=True)
+
+    user = relationship("User")
+    exam_paper = relationship("ExamPaper", back_populates="exam_records")
+
+
+class PracticeRecord(Base):
+    __tablename__ = "practice_records"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    chapter_id = Column(Integer, ForeignKey("chapters.id"), nullable=True, index=True)
+    question_ids = Column(Text, nullable=False)
+    answers = Column(Text)
+    score = Column(Integer, default=0)
+    total_score = Column(Integer, default=0)
+    status = Column(Integer, default=0)
+    started_at = Column(DateTime, default=datetime.utcnow)
+    submitted_at = Column(DateTime, nullable=True)
+
+    user = relationship("User")
+    chapter = relationship("Chapter")
+
+
+class LearningRecord(Base):
+    __tablename__ = "learning_records"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    course_id = Column(Integer, ForeignKey("courses.id"), nullable=False, index=True)
+    chapter_id = Column(Integer, ForeignKey("chapters.id"), nullable=True, index=True)
+    progress = Column(Integer, default=0)
+    duration = Column(Integer, default=0)
+    last_learned_at = Column(DateTime, default=datetime.utcnow)
+
+    user = relationship("User")
+    course = relationship("Course", back_populates="learning_records")
+    chapter = relationship("Chapter")
 
 
 class User(Base):
